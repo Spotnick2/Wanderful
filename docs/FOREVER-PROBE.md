@@ -313,8 +313,11 @@ into CI.
 
 Deployment requires an existing AddOns directory. -AddOnsPath overrides the default Forever
 directory. -Probe deploys Wanderful plus the module; -ProbeOnly deploys just the module and host.
-Both call the host's own deploy first and stop if it refuses. Only listed runtime files are
-copied. Neither script recursively deletes folders. The player package excludes all of Tools.
+Both go through ForeverProbe's own Tools/deploy.ps1 -Module first and stop if it refuses. It
+checks the module, copies the files its TOC lists, stamps the copied TOC with the commit, lints
+the module's globals and removes files the TOC no longer lists. Only listed runtime files are
+copied for Wanderful. Neither script recursively deletes folders. The player package excludes
+all of Tools.
 
 ## Guided run
 

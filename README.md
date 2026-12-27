@@ -52,7 +52,7 @@ See [catalog evidence](docs/CATALOG.md), [comparison semantics](docs/COMPARISONS
 
 The addon embeds **LibGlass r9**, MIT licensed, approved by the owner on 2026-10-16.
 Its license and media ship in `Libs/LibGlass-1.0`; no separate player installation is needed.
-The window follows `../References/LIBGLASS-WINDOW-STYLING.md`: reflective outer shell,
+The window follows `../References/Docs/LIBGLASS-WINDOW-STYLING.md`: reflective outer shell,
 continuous reading panes, darker cards, quiet controls and full-opacity text. Shared library defaults stay
 untouched. Saved settings are adopted only at Wanderful's own ADDON_LOADED.
 
@@ -69,7 +69,11 @@ untouched. Saved settings are adopted only at Wanderful's own ADDON_LOADED.
    required for the local real-host integration test.
 5. Deploy using `pwsh Tools/deploy.ps1 -Probe`, then enable Wanderful, ForeverProbe and
    WanderfulProbe in game and `/reload`. Use `-AddOnsPath` for a different client destination.
-   The deployer invokes LibGlass's own deploy script and the shared probe host's deploy script.
+   It deploys LibGlass at its `.pkgmeta` pin through LibGlass's own deploy script. The pinned copy
+   comes from `../References/Tools/Use-LibAt.ps1`; if it can't be made, nothing is deployed. An
+   already set `LIBGLASS` wins, and `-SiblingLibs` uses `LIBGLASS` or `../LibGlass` as it is.
+   The probe goes through ForeverProbe's `Tools/deploy.ps1 -Module`, which deploys the host,
+   checks the module, stamps its TOC with the commit and lints its globals.
 6. The focused equipment follow-up is /fp steps wand uiequip; it preserves the full UI record.
    Open `/wanderful`. Run `/fp steps wand ui`, followed by `/fp steps wand uisave`.
    Follow the panels; screenshots, notes and checks are saved without chat transcription.
@@ -99,7 +103,7 @@ the literal token. Release publication remains a later milestone (#9).
   from player packages; ForeverProbe is never a runtime dependency.
 
 Local references: `../References`, `../LibGlass` and `../ForeverProbe`.
-Read `../References/PROBES.md` and `../ForeverProbe/docs/GUIDE.md` before adding probes.
+Read `../References/Docs/PROBES.md` and `../ForeverProbe/docs/GUIDE.md` before adding probes.
 The separate adapter/API/tooltip procedures and completed evidence are documented in
 [docs/FOREVER-PROBE.md](docs/FOREVER-PROBE.md).
 

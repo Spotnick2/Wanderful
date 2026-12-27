@@ -1,5 +1,5 @@
 local U = dofile("tests/ui_harness.lua")
-local path = os.getenv("FOREVER_API_DUMP") or "../References/forever-api-1.60.1.70425.md"
+local path = os.getenv("FOREVER_API_DUMP") or "../References/Forever/api/forever-api-1.60.1.71619.md"
 local f = io.open(path, "r")
 if not f then print("SKIPPED: UI widget methods need the local Forever API dump."); return end
 local methods = {}

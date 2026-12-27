@@ -4,10 +4,10 @@
 
     The embedded LibGlass deploys through its own checkout's Tools\deploy.ps1.
     Which checkout (#22): LibGlass at its .pkgmeta pin, what the package ships.
-    The shared Use-LibAt.ps1 -Pin -KeepSet makes a clean cached copy at the pin
-    and prints its commit; with -PassThru it sets nothing in the session. If the
-    pin can't be resolved, nothing is deployed. An $env:LIBGLASS that is already
-    set wins, so Use-LibAt.ps1 -Lib LibGlass -PR <n> -Deploy deploys that pull
+    The shared Use-LibAt.ps1 -Pin makes a clean cached copy at the pin and prints
+    its commit; with -PassThru it sets nothing in the session. If the pin can't
+    be resolved, nothing is deployed. An $env:LIBGLASS that is already set wins
+    and needs no Use-LibAt.ps1, so Use-LibAt.ps1 -Lib LibGlass -PR <n> -Deploy deploys that pull
     request. -SiblingLibs skips the pin, to try local library work: the checkout
     is then $env:LIBGLASS, else ..\LibGlass, on whatever branch it is.
 
@@ -57,13 +57,24 @@ function Resolve-LibGlass {
         $root, $from = if ($env:LIBGLASS) { $env:LIBGLASS, '$env:LIBGLASS is set' }
             else { (Join-Path (Split-Path -Parent $RepoRoot) "LibGlass"), "the sibling checkout" }
         Write-Host "-SiblingLibs, not the .pkgmeta pin: LibGlass-1.0 from $root ($from)" -ForegroundColor Yellow
+    } elseif ($env:LIBGLASS) {
+        # Set on purpose (Use-LibAt.ps1 -PR <n> -Deploy sets it too): no pin to resolve.
+        $root = $env:LIBGLASS
+        Write-Host "LibGlass-1.0 from $root (`$env:LIBGLASS is set, kept)" -ForegroundColor Cyan
     } else {
-        $useLibAt = "C:\Projects\WoW\References\Tools\Use-LibAt.ps1"
+        # The standard path first: the script's cache is beside the References it
+        # runs from, and a worktree's ..\References can be a junction.
+        $useLibAt = @("C:\Projects\WoW\References\Tools\Use-LibAt.ps1",
+            (Join-Path (Split-Path -Parent $RepoRoot) "References\Tools\Use-LibAt.ps1")) |
+            Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+        if (-not $useLibAt) {
+            throw "Use-LibAt.ps1 not found in C:\Projects\WoW\References or ..\References, so LibGlass's pin can't be resolved; nothing was deployed (set LIBGLASS, or -SiblingLibs)."
+        }
         Write-Host "LibGlass-1.0 at its .pkgmeta pin (-SiblingLibs for the sibling checkout):" -ForegroundColor Cyan
         $libs = $null
         try {
             $global:LASTEXITCODE = 0
-            $libs = & $useLibAt -Repo $RepoRoot -Pin -KeepSet -PassThru |
+            $libs = & $useLibAt -Repo $RepoRoot -Pin -PassThru |
                 Where-Object { $_ -is [Collections.IDictionary] } | Select-Object -Last 1
             if ($LASTEXITCODE -ne 0) { $libs = $null }
         } catch {

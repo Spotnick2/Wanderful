@@ -49,15 +49,6 @@ $wanted = if ($ProbeOnly) { @() } else { $RuntimeFiles | ForEach-Object { Join-P
 foreach ($path in $wanted) {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Source missing: $path" }
 }
-Push-Location $RepoRoot
-try {
-    & $LuaPath Tools/check.lua
-    if ($LASTEXITCODE -ne 0) { throw "Runtime syntax preflight failed" }
-    if ($Probe -or $ProbeOnly) {
-        & $LuaPath Tools/check.lua Tools/WanderfulProbe/WanderfulProbe.toc
-        if ($LASTEXITCODE -ne 0) { throw "Probe syntax preflight failed" }
-    }
-} finally { Pop-Location }
 
 # The LibGlass checkout, found before anything is copied. Without -SiblingLibs it
 # must come back from Use-LibAt.ps1, or the deploy stops: never a silent sibling.
@@ -108,6 +99,26 @@ if (-not $ProbeOnly) {
     $LibRoot = Resolve-LibGlass
     Write-PinStatus $LibRoot
 }
+
+Push-Location $RepoRoot
+try {
+    if (-not $ProbeOnly) {
+        # Tools/manifest.lua compiles LibGlass from $env:LIBGLASS, else ../LibGlass:
+        # give it the checkout this deploy ships, for this one call.
+        $before = $env:LIBGLASS
+        try {
+            $env:LIBGLASS = $LibRoot
+            & $LuaPath Tools/check.lua
+            if ($LASTEXITCODE -ne 0) { throw "Runtime syntax preflight failed" }
+        } finally {
+            if ($null -eq $before) { Remove-Item Env:LIBGLASS } else { $env:LIBGLASS = $before }
+        }
+    }
+    if ($Probe -or $ProbeOnly) {
+        & $LuaPath Tools/check.lua Tools/WanderfulProbe/WanderfulProbe.toc
+        if ($LASTEXITCODE -ne 0) { throw "Probe syntax preflight failed" }
+    }
+} finally { Pop-Location }
 
 if ($Probe -or $ProbeOnly) {
     $HostDeploy = Join-Path $HostRoot "Tools\deploy.ps1"
